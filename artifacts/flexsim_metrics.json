@@ -1,0 +1,150 @@
+{
+  "source": "flexsim_etats_exemple.csv",
+  "duree_s": 28800,
+  "desagregation": {
+    "evenements_reels": 1728,
+    "evenements_detectes": 1154,
+    "detection_precision": 1.0,
+    "detection_rappel": 0.9265046296296297,
+    "detection_f1": 0.9618504055271853,
+    "classification_exactitude": 0.9540727902946274,
+    "precision_energetique": 0.9274455629186235,
+    "par_machine": {
+      "four": {
+        "energie_vraie_kWh": 188.5725,
+        "energie_estimee_kWh": 170.21625,
+        "erreur_relative": 0.09734319691365384
+      },
+      "compresseur": {
+        "energie_vraie_kWh": 75.57414476384318,
+        "energie_estimee_kWh": 73.18589584837252,
+        "erreur_relative": 0.03160140181451661
+      },
+      "cnc": {
+        "energie_vraie_kWh": 82.01349999999414,
+        "energie_estimee_kWh": 74.50150000000009,
+        "erreur_relative": 0.0915946764861222
+      },
+      "convoyeur": {
+        "energie_vraie_kWh": 32.29663888889337,
+        "energie_estimee_kWh": 33.59883333334346,
+        "erreur_relative": 0.04031981312141756
+      },
+      "eclairage": {
+        "energie_vraie_kWh": 35.93375,
+        "energie_estimee_kWh": 64.91739222967271,
+        "erreur_relative": 0.8065855144445739
+      },
+      "soudage": {
+        "energie_vraie_kWh": 52.255633333334764,
+        "energie_estimee_kWh": 43.90760000000251,
+        "erreur_relative": 0.1597537490375588
+      },
+      "cvc": {
+        "energie_vraie_kWh": 53.298458220491234,
+        "energie_estimee_kWh": 61.856668488269506,
+        "erreur_relative": 0.16057144152976577
+      }
+    }
+  },
+  "gaspillage": [
+    {
+      "machine": "four",
+      "libelle": "Four / étuve résistif",
+      "taux_marche_%": 74.62152777777777,
+      "taux_attente_%": 25.37847222222222,
+      "taux_panne_%": 0.0,
+      "energie_totale_kWh": 188.59125,
+      "energie_attente_kWh": 27.40875,
+      "cout_attente_TND": 8.08558125,
+      "co2_attente_kg": 13.704375,
+      "gain_arret_auto_kWh": 2.769375,
+      "gain_arret_auto_TND": 0.8169656250000001
+    },
+    {
+      "machine": "cnc",
+      "libelle": "Machine CNC (variateur de vitesse)",
+      "taux_marche_%": 80.97916666666667,
+      "taux_attente_%": 16.288194444444446,
+      "taux_panne_%": 2.732638888888889,
+      "energie_totale_kWh": 82.04008333333333,
+      "energie_attente_kWh": 4.300083333333333,
+      "cout_attente_TND": 1.2685245833333332,
+      "co2_attente_kg": 2.1500416666666666,
+      "gain_arret_auto_kWh": 0.7589999999999999,
+      "gain_arret_auto_TND": 0.22390499999999994
+    },
+    {
+      "machine": "soudage",
+      "libelle": "Poste de soudage (onduleur)",
+      "taux_marche_%": 69.32986111111111,
+      "taux_attente_%": 30.670138888888886,
+      "taux_panne_%": 0.0,
+      "energie_totale_kWh": 52.27296666666666,
+      "energie_attente_kWh": 2.3554666666666666,
+      "cout_attente_TND": 0.6948626666666665,
+      "co2_attente_kg": 1.1777333333333333,
+      "gain_arret_auto_kWh": 0.3594666666666667,
+      "gain_arret_auto_TND": 0.10604266666666665
+    },
+    {
+      "machine": "convoyeur",
+      "libelle": "Convoyeur (moteur direct)",
+      "taux_marche_%": 25.8125,
+      "taux_attente_%": 74.1875,
+      "taux_panne_%": 0.0,
+      "energie_totale_kWh": 32.3365,
+      "energie_attente_kWh": 20.7725,
+      "cout_attente_TND": 6.127887500000001,
+      "co2_attente_kg": 10.38625,
+      "gain_arret_auto_kWh": 2.069861111111111,
+      "gain_arret_auto_TND": 0.6106090277777778
+    }
+  ],
+  "arret_auto": {
+    "seuil_s": 120,
+    "kWh": 5.957702777777778,
+    "TND": 1.7575223194444447,
+    "%_energie_machines": 1.677088548887903,
+    "kg_CO2": 2.978851388888889
+  },
+  "hypotheses_charge": {
+    "four": {
+      "1": 0.9,
+      "2": 0.45,
+      "3": 0.0,
+      "4": 0.3,
+      "0": 0.0
+    },
+    "cnc": {
+      "1": 0.8,
+      "2": 0.22,
+      "3": 0.0,
+      "4": 0.3,
+      "0": 0.0
+    },
+    "soudage": {
+      "1": 0.75,
+      "2": 0.08,
+      "3": 0.0,
+      "4": 0.3,
+      "0": 0.0
+    },
+    "convoyeur": {
+      "1": 0.8,
+      "2": 0.5,
+      "3": 0.0,
+      "4": 0.3,
+      "0": 0.0
+    }
+  },
+  "puissances_kW": {
+    "four": 30,
+    "compresseur": 22,
+    "cnc": 15,
+    "convoyeur": 7,
+    "eclairage": 5,
+    "soudage": 12,
+    "cvc": 14
+  }
+}

@@ -62,7 +62,7 @@ def fmt(x, d=0):
 
 st.sidebar.markdown("# ⚡👁️ VoltEye")
 st.sidebar.caption("See the invisible energy of smart cities")
-PAGES = ["Vue d'ensemble", "Surveillance en direct", "Reconnaissance IA (GAF)", "Anomalies & maintenance",
+PAGES = ["Vue d'ensemble", "Surveillance en direct", "Usine FlexSim", "Reconnaissance IA (GAF)", "Anomalies & maintenance",
          "Prévision & optimisation", "Vue ville", "Évaluation des modèles", "Architecture"]
 page = st.sidebar.radio("Navigation", PAGES)
 st.sidebar.divider()
@@ -419,3 +419,77 @@ elif page == "Architecture":
 La méthode signal → GAF → CNN s'inspire des travaux publiés sur la reconnaissance de charges par images GAF
 (voir les références du rapport).
 """)
+
+
+# =============================================================================
+elif page == "Usine FlexSim":
+    from volteye import flexsim_bridge as FB
+
+    st.title("Usine FlexSim : la ligne de production vue par VoltEye")
+    st.markdown("FlexSim simule la ligne (Four → CNC → Convoyeur → Soudage) et exporte l'état de chaque machine "
+                "seconde par seconde. VoltEye en déduit le **signal unique du capteur**, retrouve chaque machine "
+                "et chiffre l'**énergie consommée pendant les attentes**. Guide du modèle : "
+                "`livrables/flexsim/GUIDE_MODELE_FLEXSIM.md`.")
+    up = st.file_uploader("Analyser un nouvel export FlexSim (CSV : Temps, Four, CNC, Soudage, Convoyeur)", type="csv")
+    if up is not None and st.button("Lancer l'analyse VoltEye"):
+        path = FB.DATA / "flexsim_etats.csv"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(up.getvalue())
+        with st.spinner("Désagrégation du poste en cours (environ 1 à 2 minutes)…"):
+            FB.run(path, recognizer=recognizer(), log=lambda *_: None)
+        st.cache_data.clear()
+        st.rerun()
+    if not (A / "flexsim_metrics.json").exists():
+        st.info("Aucune analyse FlexSim pour l'instant : lancez `python -m volteye.flexsim_bridge`.")
+        st.stop()
+    fx = load_json("flexsim_metrics.json")
+    fs = load_parquet("flexsim_stream.parquet")
+    waste = pd.DataFrame(fx["gaspillage"])
+    dz, auto = fx["desagregation"], fx["arret_auto"]
+    st.caption(f"Source : {fx['source']} · {fx['duree_s'] // 3600} h de production"
+               + (" · exemple généré au format de l'export FlexSim" if "exemple" in fx["source"] else ""))
+    kpi_row([
+        ("Énergie en attente / poste", f"{waste['energie_attente_kWh'].sum():.0f} kWh",
+         "Machines sous tension sans produire"),
+        ("Coût des attentes / poste", f"{waste['cout_attente_TND'].sum():.0f} TND",
+         f"≈ {fmt(waste['cout_attente_TND'].sum() * 290)} TND/an sur 290 jours"),
+        ("CO₂ des attentes / poste", f"{waste['co2_attente_kg'].sum():.0f} kg", None),
+        ("Arrêt auto (2 min) / poste", f"-{auto['kWh']:.1f} kWh", f"{auto['TND']:.1f} TND · {auto['kg_CO2']:.1f} kg CO₂"),
+        ("Machines reconnues", f"{dz['classification_exactitude'] * 100:.1f} %",
+         f"précision énergétique {dz['precision_energetique'] * 100:.1f} %"),
+    ])
+    hour = st.slider("Heure du poste à afficher", 0, max(fx["duree_s"] // 3600 - 1, 0), 2)
+    w = fs.iloc[hour * 3600:(hour + 1) * 3600]
+    fig = go.Figure()
+    for m in CLASSES:
+        fig.add_trace(go.Scatter(x=w["time"], y=w[f"estime_{m}_kW"], stackgroup="one", name=LABELS[m],
+                                 line=dict(width=0, shape="hv"), fillcolor=COLORS[m]))
+    fig.add_trace(go.Scatter(x=w["time"], y=w["P_kW"], name="Mesure totale (capteur)", line=dict(color="black", width=1)))
+    fig.update_layout(height=380, yaxis_title="kW", legend=dict(orientation="h", y=-0.2),
+                      title="Signal unique et consommation par machine reconstituée par VoltEye")
+    st.plotly_chart(fig, use_container_width=True)
+    names = {"four": "Four", "cnc": "CNC", "soudage": "Soudage", "convoyeur": "Convoyeur"}
+    codes = np.array([w[f"etat_{k}"].to_numpy() for k in names])
+    st.plotly_chart(px.imshow(codes, x=w["time"], y=list(names.values()), aspect="auto", zmin=0, zmax=4,
+                              color_continuous_scale=[[0, "#cccccc"], [0.25, "#29a36a"], [0.5, "#f2c14e"],
+                                                      [0.75, "#d62728"], [1, "#4c8eda"]],
+                              title="États FlexSim (vert : marche · jaune : attente · rouge : panne · bleu : réglage)")
+                    .update_layout(height=260, coloraxis_showscale=False), use_container_width=True)
+    st.subheader("Où part l'énergie des attentes ?")
+    reco = {"four": "Regrouper les lots ou baisser la température de maintien pendant les attentes.",
+            "cnc": "Mise en veille automatique de la broche après 2 min sans pièce.",
+            "soudage": "Veille automatique du générateur entre deux pièces.",
+            "convoyeur": "Arrêt automatique du convoyeur quand il est vide (capteur de présence)."}
+    st.dataframe(pd.DataFrame({
+        "Machine": waste["libelle"], "Marche": waste["taux_marche_%"].round(0).astype(int).astype(str) + " %",
+        "Attente": waste["taux_attente_%"].round(0).astype(int).astype(str) + " %",
+        "Panne": waste["taux_panne_%"].round(1).astype(str) + " %",
+        "Énergie en attente (kWh)": waste["energie_attente_kWh"].round(1),
+        "Coût (TND)": waste["cout_attente_TND"].round(1), "Gain arrêt auto (kWh)": waste["gain_arret_auto_kWh"].round(1),
+        "Recommandation": waste["machine"].map(reco)}), hide_index=True, use_container_width=True)
+    ev = load_json("flexsim_events.json")
+    iso = [e for e in ev if not e["simultane"]]
+    st.caption(f"Désagrégation : {dz['evenements_detectes']} événements détectés ({len(ev) - len(iso)} combinent deux "
+               f"machines qui changent d'état dans la même seconde). Événements isolés reconnus : "
+               f"{100 * np.mean([e['correct'] for e in iso]):.1f} %. Hypothèses de puissance par état : "
+               f"`volteye/flexsim_bridge.py`.")

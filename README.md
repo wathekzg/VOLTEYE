@@ -84,6 +84,7 @@ python tests/test_volteye.py
 |---|---|
 | Vue d'ensemble | Indicateurs clés, répartition par machine, alertes récentes |
 | Surveillance en direct | Rejeu du flux capteur seconde par seconde, machines reconnues, image GAF de chaque événement |
+| Usine FlexSim | Ligne de production simulée dans FlexSim 2019 : états des machines, signal reconstitué, énergie perdue en attente et gain d'un arrêt automatique |
 | Reconnaissance IA (GAF) | Démonstration interactive : choisir une machine, une charge, un niveau de bruit et suivre la chaîne signal → image → décision |
 | Anomalies & maintenance | Alertes expliquées avec coût (TND) et CO₂, score de santé des machines à une date choisie |
 | Prévision & optimisation | Prévision J+1 contre réel, planning optimisé selon le tarif horaire |
@@ -91,6 +92,20 @@ python tests/test_volteye.py
 | Évaluation des modèles | Toutes les métriques, baselines et matrices de confusion |
 
 ![Surveillance en direct](docs/captures/surveillance.jpg)
+
+## Démo avec FlexSim 2019
+
+Le guide [livrables/flexsim/GUIDE_MODELE_FLEXSIM.md](livrables/flexsim/GUIDE_MODELE_FLEXSIM.md) décrit le
+modèle de la ligne (Four → CNC → Convoyeur → Soudage, avec pannes) et le script FlexScript qui exporte l'état
+des machines chaque seconde. VoltEye en déduit le signal du capteur et l'analyse :
+
+```bash
+python -m volteye.flexsim_bridge data/flexsim_etats.csv
+```
+
+Sans export FlexSim, la commande génère un exemple au même format (`data/flexsim_etats_exemple.csv`). Sur cet
+exemple (8 h de production), VoltEye reconnaît 95,4 % des événements (99,7 % des événements isolés) avec une
+précision énergétique de 92,7 %, et chiffre l'énergie consommée pendant les attentes.
 
 ## Structure du dépôt
 
